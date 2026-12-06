@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;padding:0;background:#0B5D45;}
+#ph{width:480px;height:1040px;overflow:hidden;background:#F5F1E7;}
+iframe{width:480px;height:1040px;border:0;display:block;}
+</style></head><body>
+<div id="ph"><iframe id="f"></iframe></div>
+<script>
+try{sessionStorage.setItem('owlTab','sever');}catch(e){}
+fetch('https://api.github.com/repos/gyusun2222-netizen/test/contents/index.html?ref=gh-pages&cb=' + Date.now(), {headers:{'Accept':'application/vnd.github.raw'}})
+  .then(function(r){ return r.text(); })
+  .then(function(t){ document.getElementById('f').srcdoc = t; });
+</script></body></html>
