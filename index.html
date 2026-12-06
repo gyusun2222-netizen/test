@@ -403,6 +403,11 @@
       <div class="note">
         <b>감액·증액은 평생 갑니다.</b> 조기수령은 1년에 6%(월 0.5%)씩 깎이고 최대 5년 30%까지, 연기연금은 1년에 7.2%(월 0.6%)씩 붙어 최대 5년 36%까지 늘어납니다. 한 번 정하면 80·90세까지 그 금액으로 받습니다.
       </div>
+      <ul class="tips">
+        <li><b>조기수령은 일이 없을 때만</b> 받을 수 있습니다. 기준 이상 소득이 생기면 그 기간 연금이 멈춥니다.</li>
+        <li><b>연기하는 동안은 한 푼도 안 나옵니다.</b> 그 기간 생활비를 다른 돈으로 감당할 수 있어야 합니다.</li>
+        <li>연금액이 늘면 <b>건강보험료와 연금소득세</b>도 함께 올라갑니다.</li>
+      </ul>
     </div>
 
     <div class="card">
@@ -736,9 +741,9 @@
     }).join('');
 
     document.getElementById('p-breakeven').innerHTML =
-      '<b>' + ageLabel(breakeven(5, 'early', N)) + '</b> 전에 돌아가시면 ' +
-      '5년 당겨 받는 쪽이, <b>' + ageLabel(breakeven(5, 'late', N)) + '</b>까지 사시면 ' +
-      '5년 미루는 쪽이 총받는 돈이 더 많습니다.';
+      '<b>' + ageLabel(breakeven(5, 'early', N)) + '</b> 전에 돌아가시면 5년 당겨 받는 쪽이, ' +
+      '<b>' + ageLabel(breakeven(5, 'late', N)) + '</b> 넘게 사시면 5년 미루는 쪽이 ' +
+      '총받는 돈이 더 많습니다.';
 
     /* 11행 표 */
     var rows = [];
@@ -750,7 +755,7 @@
       var start = r.mode === 'early' ? N - r.k : (r.mode === 'late' ? N + r.k : N);
       var rate = isNow ? 100 : Math.round(pct(r.k, r.mode) * 1000) / 10;
       var m = isNow ? P : P * pct(r.k, r.mode);
-      var be = isNow ? "—" : ageLabel(breakeven(r.k, r.mode, N)) + (r.mode === 'early' ? " 넘기면 정상이 유리" : " 까지 살면 유리");
+      var be = isNow ? "—" : ageLabel(breakeven(r.k, r.mode, N)) + (r.mode === 'early' ? " 넘으면 정상이 유리" : " 넘으면 유리");
       var cls = r.mode === 'early' ? 'early' : (r.mode === 'late' ? 'late' : '');
       return '<tr' + (isNow ? ' class="now"' : '') + '>' +
         '<td><b>' + start + '세</b>' +
