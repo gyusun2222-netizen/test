@@ -6,7 +6,7 @@ iframe{width:480px;height:1040px;border:0;display:block;}
 <div id="ph"><iframe id="f"></iframe></div>
 <script>
 try{sessionStorage.setItem('owlTab','sever');}catch(e){}
-fetch('https://raw.githubusercontent.com/gyusun2222-netizen/test/gh-pages/index.html')
+fetch('https://raw.githubusercontent.com/gyusun2222-netizen/test/gh-pages/index.html?cb=' + Date.now())
  .then(function(r){return r.text();})
  .then(function(t){document.getElementById('f').srcdoc=t;});
 </script></body></html>
