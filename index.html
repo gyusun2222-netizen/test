@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B5D45">
+<title>5080 연금·퇴직금 계산기</title>
+<script data-pickle-preview-guard>
+  // 보안: 어떤 형태의 외부 요청도 이 페이지에서 만들지 않는다(모든 계산은 이 파일 안에서).
+</script>
+<style>
+  :root{
+    --paper:#F5F1E7;
+    --card:#FFFDF8;
+    --ink:#15241E;
+    --ink-soft:#3E4F46;
+    --ink-faint:#6D7C73;
+    --line:#DED4C0;
+    --line-soft:#EDE5D5;
+    --brand:#0B5D45;
+    --brand-ink:#0A4A38;
+    --brand-soft:#E4EFE8;
+    --gold:#9A6F12;
+    --gold-soft:#F6EBD2;
+    --warn:#A8331F;
+    --warn-soft:#F8E4DE;
+    --blue:#1E5D8C;
+    --radius:14px;
+    --shadow:0 1px 0 rgba(21,36,30,.04), 0 8px 24px -18px rgba(21,36,30,.45);
+    --mono:"JetBrains Mono", ui-monospace, SFMono-Regular, "D2Coding", Menlo, Consolas, monospace;
+    --sans:Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --paper:#101612;
+      --card:#18201B;
+      --ink:#EDE8DC;
+      --ink-soft:#C3CCBF;
+      --ink-faint:#95A398;
+      --line:#33402F;
+      --line-soft:#26302A;
+      --brand:#5CC79C;
+      --brand-ink:#8FE0BE;
+      --brand-soft:#1E302A;
+      --gold:#E2B65C;
+      --gold-soft:#2E2717;
+      --warn:#F0836B;
+      --warn-soft:#33201C;
+      --blue:#8EC0E6;
+      --shadow:0 1px 0 rgba(0,0,0,.3), 0 10px 30px -20px rgba(0,0,0,.9);
+    }
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    font-family:var(--sans);
+    background:var(--paper);
+    color:var(--ink);
+    font-size:17px;
+    line-height:1.6;
+    letter-spacing:-0.01em;
+    -webkit-text-size-adjust:100%;
+    padding-bottom:calc(env(safe-area-inset-bottom) + 28px);
+  }
+  .wrap{max-width:720px; margin:0 auto; padding:0 16px;}
+
+  /* ── 머리 ───────────────────────────── */
+  header.top{
+    background:
+      radial-gradient(120% 90% at 100% 0%, rgba(255,255,255,.10), transparent 60%),
+      linear-gradient(180deg, var(--brand-ink), var(--brand));
+    color:#F7FBF8;
+    padding:calc(env(safe-area-inset-top) + 22px) 0 20px;
+    border-bottom:3px solid var(--gold);
+  }
+  header.top .wrap{display:block;}
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:8px;
+    font-size:14px; font-weight:600; letter-spacing:0;
+    background:rgba(255,255,255,.14);
+    border:1px solid rgba(255,255,255,.22);
+    padding:5px 11px; border-radius:999px;
+  }
+  h1{
+    font-size:28px; line-height:1.25; margin:12px 0 6px;
+    font-weight:800; letter-spacing:-0.03em; color:#FFFFFF;
+  }
+  header.top p{margin:0; font-size:15.5px; color:#D9E9E1; max-width:34em;}
+  .stamp{
+    margin-top:14px; display:flex; flex-wrap:wrap; gap:6px 14px;
+    font-size:14px; color:#CFE3D9;
+  }
+  .stamp b{color:#fff; font-weight:700;}
+
+  /* ── 탭 ─────────────────────────────── */
+  nav.tabs{
+    position:sticky; top:0; z-index:20;
+    background:var(--paper);
+    padding:10px 0 0;
+    border-bottom:1px solid var(--line);
+  }
+  nav.tabs .wrap{display:flex; gap:8px;}
+  .tab{
+    flex:1 1 0; min-width:0;
+    font-family:inherit; font-size:16.5px; font-weight:700; letter-spacing:-0.02em;
+    color:var(--ink-soft);
+    background:var(--card);
+    border:1.5px solid var(--line);
+    border-bottom:none;
+    border-radius:12px 12px 0 0;
+    padding:14px 8px 13px;
+    cursor:pointer;
+    line-height:1.3;
+    transition:background .15s, color .15s;
+  }
+  .tab small{display:block; font-size:12.5px; font-weight:600; color:var(--ink-faint); margin-top:2px;}
+  .tab[aria-selected="true"]{
+    background:var(--brand); color:#fff; border-color:var(--brand);
+  }
+  .tab[aria-selected="true"] small{color:#CBE7DA;}
+  .tab:active{transform:translateY(1px);}
+
+  /* ── 카드 ───────────────────────────── */
+  section.panel{padding:18px 0 8px;}
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:18px 16px 16px;
+    margin-bottom:14px;
+  }
+  .card.tint{background:linear-gradient(180deg, var(--brand-soft), var(--card) 70%);}
+  h2.sec{
+    display:flex; align-items:baseline; gap:9px;
+    font-size:19px; font-weight:800; letter-spacing:-0.03em;
+    margin:0 0 4px;
+  }
+  h2.sec::before{
+    content:""; width:9px; height:9px; border-radius:2px;
+    background:var(--gold); transform:translateY(-2px); flex:0 0 auto;
+  }
+  h2.sec + .hint{margin:0 0 14px; font-size:14.5px; color:var(--ink-faint); line-height:1.5;}
+
+  /* ── 입력 ───────────────────────────── */
+  .field{margin-bottom:16px;}
+  .field:last-child{margin-bottom:4px;}
+  label.lbl{
+    display:block; font-size:15px; font-weight:700; color:var(--ink-soft); margin-bottom:7px;
+  }
+  label.lbl span{font-weight:500; color:var(--ink-faint); font-size:13.5px;}
+  .inp{
+    display:flex; align-items:center;
+    background:var(--paper);
+    border:1.5px solid var(--line);
+    border-radius:11px;
+    padding:0 14px;
+    height:58px;
+  }
+  .inp:focus-within{border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft);}
+  .inp input{
+    flex:1 1 auto; min-width:0; width:100%;
+    font-family:var(--mono);
+    font-size:23px; font-weight:600;
+    letter-spacing:-0.02em;
+    color:var(--ink);
+    background:transparent; border:0; outline:0;
+    padding:0;
+    text-align:right;
+  }
+  .inp .unit{
+    font-size:15px; font-weight:700; color:var(--ink-faint);
+    margin-left:8px; flex:0 0 auto;
+  }
+  .presets{display:flex; flex-wrap:wrap; gap:7px; margin-top:8px;}
+  .presets button{
+    font-family:inherit; font-size:14.5px; font-weight:700; letter-spacing:-0.02em;
+    color:var(--ink-soft);
+    background:var(--card); border:1.5px solid var(--line);
+    border-radius:999px; padding:8px 13px; cursor:pointer;
+  }
+  .presets button:active{background:var(--brand-soft); border-color:var(--brand); color:var(--brand-ink);}
+
+  select.sel{
+    width:100%; height:52px;
+    font-family:inherit; font-size:16.5px; font-weight:600;
+    color:var(--ink); background:var(--paper);
+    border:1.5px solid var(--line); border-radius:11px; padding:0 12px;
+  }
+
+  /* ── 결과 숫자 ───────────────────────── */
+  .headline{
+    display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between;
+    gap:6px 12px;
+    padding:2px 0 10px;
+  }
+  .headline .k{font-size:15px; font-weight:700; color:var(--ink-soft);}
+  .headline .v{
+    font-family:var(--mono); font-size:34px; font-weight:700; letter-spacing:-0.04em;
+    color:var(--brand-ink); line-height:1.15; font-variant-numeric:tabular-nums;
+  }
+  .headline .v small{font-family:var(--sans); font-size:17px; font-weight:700; margin-left:3px;}
+
+  .scen{display:grid; grid-template-columns:1fr; gap:9px; margin-top:4px;}
+  .scen .row{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    border:1.5px solid var(--line); border-radius:12px;
+    padding:12px 13px; background:var(--card);
+  }
+  .scen .row.pick{border-color:var(--brand); background:var(--brand-soft);}
+  .scen .row .n{font-size:15.5px; font-weight:800; letter-spacing:-0.02em;}
+  .scen .row .n em{display:block; font-style:normal; font-size:13px; font-weight:600; color:var(--ink-faint); margin-top:1px;}
+  .scen .row .m{
+    font-family:var(--mono); font-size:21px; font-weight:700; letter-spacing:-0.03em;
+    text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap;
+  }
+  .scen .row .m small{font-family:var(--sans); font-size:13.5px; color:var(--ink-faint); margin-left:2px;}
+
+  /* ── 표 ─────────────────────────────── */
+  .tbl{margin-top:6px; overflow-x:auto; -webkit-overflow-scrolling:touch;}
+  table{width:100%; border-collapse:collapse; font-size:15.5px;}
+  caption{
+    text-align:left; font-size:14px; font-weight:700; color:var(--ink-faint);
+    padding:2px 0 8px;
+  }
+  th,td{padding:11px 8px; border-bottom:1px solid var(--line-soft); text-align:right; vertical-align:middle;}
+  th:first-child, td:first-child{text-align:left; padding-left:2px;}
+  thead th{
+    font-size:13.5px; font-weight:800; color:var(--ink-soft);
+    border-bottom:1.5px solid var(--line); white-space:nowrap;
+  }
+  td.num{font-family:var(--mono); font-variant-numeric:tabular-nums; letter-spacing:-0.03em; white-space:nowrap;}
+  tr.now td{background:var(--brand-soft); font-weight:800;}
+  tr.now td:first-child{box-shadow:inset 3px 0 0 var(--brand);}
+  td .bar{
+    display:block; height:5px; border-radius:3px; margin-top:6px;
+    background:var(--line); overflow:hidden;
+  }
+  td .bar i{display:block; height:100%; background:var(--brand); border-radius:3px;}
+  td .bar.early i{background:var(--warn);}
+  td .bar.late i{background:var(--gold);}
+  .sub{font-size:12.5px; color:var(--ink-faint); display:block; font-family:initial;}
+  th .sub, td .sub{letter-spacing:0;}
+
+  /* ── 설명 박스 ───────────────────────── */
+  .note{
+    border-left:3px solid var(--gold);
+    background:var(--gold-soft);
+    border-radius:0 10px 10px 0;
+    padding:11px 13px;
+    font-size:14.5px; line-height:1.6;
+    color:var(--ink-soft);
+    margin-top:12px;
+  }
+  .note b{color:var(--ink);}
+  .note.green{border-left-color:var(--brand); background:var(--brand-soft);}
+  .note.red{border-left-color:var(--warn); background:var(--warn-soft);}
+  ul.tips{margin:10px 0 0; padding-left:19px; font-size:14.5px; color:var(--ink-soft); line-height:1.65;}
+  ul.tips li{margin-bottom:5px;}
+  ul.tips b{color:var(--ink);}
+
+  .kpi{
+    display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;
+  }
+  .kpi div{
+    border:1.5px solid var(--line); border-radius:12px; padding:11px 12px; background:var(--card);
+  }
+  .kpi dt{font-size:13px; font-weight:700; color:var(--ink-faint); margin:0 0 3px;}
+  .kpi dd{
+    margin:0; font-family:var(--mono); font-size:18px; font-weight:700;
+    letter-spacing:-0.03em; font-variant-numeric:tabular-nums;
+  }
+  .kpi dd small{font-family:var(--sans); font-size:13px; color:var(--ink-faint); font-weight:600; margin-left:2px;}
+  .kpi dd.minus{color:var(--warn);}
+  .kpi dd.plus{color:var(--brand-ink);}
+
+  /* ── 꼬리 ───────────────────────────── */
+  footer{
+    margin-top:22px; padding:20px 0 calc(env(safe-area-inset-bottom) + 10px);
+    border-top:1.5px solid var(--line);
+  }
+  footer .who{font-size:15px; font-weight:800; margin:0 0 3px; letter-spacing:-0.02em;}
+  footer p{font-size:13.5px; color:var(--ink-faint); margin:0 0 12px; line-height:1.55;}
+  .links{display:grid; grid-template-columns:1fr; gap:8px;}
+  .links a{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    text-decoration:none;
+    background:var(--card); border:1.5px solid var(--line);
+    border-radius:12px; padding:13px 14px;
+    color:var(--ink); font-size:16px; font-weight:700; letter-spacing:-0.02em;
+  }
+  .links a span.u{
+    font-family:var(--mono); font-size:13px; font-weight:500; color:var(--ink-faint);
+    letter-spacing:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  .links a:active{border-color:var(--brand); background:var(--brand-soft);}
+  .src{font-size:12.5px; color:var(--ink-faint); line-height:1.7; margin-top:14px;}
+  .src b{color:var(--ink-soft);}
+
+  /* ── 넓은 화면 ──────────────────────── */
+  @media (min-width:820px){
+    .wrap{max-width:980px;}
+    body{font-size:18px;}
+    h1{font-size:32px;}
+    .scen{grid-template-columns:repeat(3,1fr);}
+    .scen .row{flex-direction:column; align-items:flex-start; gap:6px;}
+    .scen .row .m{text-align:left; font-size:23px;}
+    .kpi{grid-template-columns:repeat(4,1fr);}
+    .links{grid-template-columns:repeat(3,1fr);}
+    .links a{flex-direction:column; align-items:flex-start; gap:2px;}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none !important;}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="eyebrow">🦉 부엉이 언니 · 5080 계산기</div>
+    <h1>연금·퇴직금,<br>언제·어떻게 받으면 유리할까요?</h1>
+    <p>국민연금 수령 시기와 추납, 퇴직금 일시금과 IRP 연금수령을 2026년 기준으로 계산합니다.</p>
+    <div class="stamp">
+      <span>기준 <b>2026년</b></span>
+      <span>보험료율 <b>9.5%</b> (2027년 10%)</span>
+      <span>퇴직소득세 <b>소득세법 §48</b></span>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="계산기 종류">
+  <div class="wrap">
+    <button class="tab" id="tab-pension" role="tab" aria-selected="true" aria-controls="panel-pension" data-tab="pension">
+      국민연금<small>수령시기 · 추납</small>
+    </button>
+    <button class="tab" id="tab-sever" role="tab" aria-selected="false" aria-controls="panel-sever" data-tab="sever">
+      퇴직금<small>일시금 vs IRP</small>
+    </button>
+  </div>
+</nav>
+
+<main>
+
+<!-- ══════════════ 탭 1 : 국민연금 ══════════════ -->
+<section class="panel" id="panel-pension" role="tabpanel" aria-labelledby="tab-pension">
+  <div class="wrap">
+
+    <div class="card">
+      <h2 class="sec">내 연금 정보</h2>
+      <p class="hint">국민연금공단 ‘내 연금 알아보기’의 <b>예상 월 연금액</b>을 넣으면 바로 비교됩니다.</p>
+
+      <div class="field">
+        <label class="lbl" for="p-monthly">정상 수령 때 예상 월 연금액 <span>(부양가족연금 제외)</span></label>
+        <div class="inp">
+          <input id="p-monthly" inputmode="numeric" value="800,000" aria-describedby="p-monthly-hint">
+          <span class="unit">원</span>
+        </div>
+        <div class="presets" data-target="p-monthly">
+          <button type="button" data-v="500000">50만</button>
+          <button type="button" data-v="800000">80만</button>
+          <button type="button" data-v="1000000">100만</button>
+          <button type="button" data-v="1500000">150만</button>
+          <button type="button" data-v="2000000">200만</button>
+        </div>
+        <p class="hint" id="p-monthly-hint" style="margin:8px 0 0;">모르면 비워두고 아래 금액만 바꿔 보셔도 됩니다. 계산은 같은 비율로 움직입니다.</p>
+      </div>
+
+      <div class="field">
+        <label class="lbl" for="p-birth">출생연도 <span>(수급 개시 연령 자동)</span></label>
+        <select class="sel" id="p-birth">
+          <option value="1953">1953~1956년생 · 61세</option>
+          <option value="1957">1957~1960년생 · 62세</option>
+          <option value="1961">1961~1964년생 · 63세</option>
+          <option value="1965">1965~1968년생 · 64세</option>
+          <option value="1969" selected>1969년생 이후 · 65세</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card tint">
+      <h2 class="sec">한눈에 비교</h2>
+      <p class="hint">정상 수령을 기준으로, 5년 앞당길 때와 5년 미룰 때입니다.</p>
+      <div class="scen" id="p-scen"></div>
+      <p class="hint" id="p-breakeven" style="margin:12px 0 0;"></p>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">1년 단위로 자세히</h2>
+      <p class="hint">손익분기 나이는 <b>정상 수령</b>과 비교해 총받는 돈이 같아지는 나이입니다. 그 나이를 넘겨 살면 유리한 쪽이 바뀝니다.</p>
+      <div class="tbl">
+        <table>
+          <caption id="p-cap">월 연금액 기준 · 단위: 원</caption>
+          <thead>
+            <tr>
+              <th>수령 시작</th>
+              <th>지급률</th>
+              <th>월 수령액</th>
+              <th>손익분기<span class="sub">정상 대비</span></th>
+            </tr>
+          </thead>
+          <tbody id="p-rows"></tbody>
+        </table>
+      </div>
+      <div class="note">
+        <b>감액·증액은 평생 갑니다.</b> 조기수령은 1년에 6%(월 0.5%)씩 깎이고 최대 5년 30%까지, 연기연금은 1년에 7.2%(월 0.6%)씩 붙어 최대 5년 36%까지 늘어납니다. 한 번 정하면 80·90세까지 그 금액으로 받습니다.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">나이별로 총 얼마 받나</h2>
+      <p class="hint">물가상승률과 세금·건강보험료는 빼고, 지금 금액 그대로 계산한 단순 합계입니다.</p>
+      <div class="tbl">
+        <table>
+          <caption>누적 수령액 · 조기 5년 / 정상 / 연기 5년</caption>
+          <thead>
+            <tr>
+              <th>나이</th>
+              <th>조기(5년)</th>
+              <th>정상</th>
+              <th>연기(5년)</th>
+            </tr>
+          </thead>
+          <tbody id="p-cum"></tbody>
+        </table>
+      </div>
+      <p class="hint" id="p-cum-note" style="margin:10px 0 0;"></p>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">추납(추후납부) 보험료 — 12월 vs 1월</h2>
+      <p class="hint">비었던 가입기간을 나중에 채우는 추납은 <b>납부기한이 속한 달의 보험료율</b>로 계산합니다. 2027년 1월부터 10%가 되니, 12월에 내면 9.5%입니다.</p>
+
+      <div class="field">
+        <label class="lbl" for="a-income">기준소득월액 <span>(추납하려는 기간의 소득 기준)</span></label>
+        <div class="inp">
+          <input id="a-income" inputmode="numeric" value="2,000,000">
+          <span class="unit">원</span>
+        </div>
+        <div class="presets" data-target="a-income">
+          <button type="button" data-v="1000000">100만</button>
+          <button type="button" data-v="2000000">200만</button>
+          <button type="button" data-v="3000000">300만</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="lbl" for="a-months">추납할 개월 수 <span>(최대 119개월)</span></label>
+        <div class="inp">
+          <input id="a-months" inputmode="numeric" value="24">
+          <span class="unit">개월</span>
+        </div>
+        <div class="presets" data-target="a-months">
+          <button type="button" data-v="12">12</button>
+          <button type="button" data-v="24">24</button>
+          <button type="button" data-v="60">60</button>
+          <button type="button" data-v="119">119</button>
+        </div>
+      </div>
+
+      <div class="kpi">
+        <div><dt>12월에 내면 (9.5%)</dt><dd id="a-dec">—</dd></div>
+        <div><dt>1월에 내면 (10%)</dt><dd id="a-jan">—</dd></div>
+        <div><dt>차액</dt><dd id="a-diff" class="minus">—</dd></div>
+        <div><dt>더 내는 비율</dt><dd id="a-pct">—</dd></div>
+      </div>
+
+      <div class="note green">
+        <b>12월에 신청하고 12월 안에 내면 9.5%</b>가 됩니다(2025~2032년 12월 특례). 11월에 신청해 12월 말까지 내도 9.5%입니다. 신청만 해 두고 1월에 내면 10%가 붙습니다.
+      </div>
+      <ul class="tips">
+        <li><b>추납보험료</b> = 신청한 달의 기준소득월액 × 납부기한이 속한 달의 보험료율 × 개월 수</li>
+        <li>한 번에 내거나 최대 60회까지 나눠 낼 수 있습니다. 나눠 내면 이자가 붙습니다.</li>
+        <li>추납한 기간만큼 가입기간이 늘어 연금액도 늘지만, 늘어나는 액수는 가입이력에 따라 달라 <b>국민연금공단(1355)</b>에서 확인해야 합니다.</li>
+      </ul>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════ 탭 2 : 퇴직금 ══════════════ -->
+<section class="panel" id="panel-sever" role="tabpanel" aria-labelledby="tab-sever" hidden>
+  <div class="wrap">
+
+    <div class="card">
+      <h2 class="sec">내 퇴직금 정보</h2>
+      <p class="hint">퇴직급여 전액과 근속연수를 넣어 주세요. 1년이 안 되면 1년으로 계산합니다.</p>
+
+      <div class="field">
+        <label class="lbl" for="s-pay">퇴직금 <span>(퇴직급여액)</span></label>
+        <div class="inp">
+          <input id="s-pay" inputmode="numeric" value="100,000,000">
+          <span class="unit">원</span>
+        </div>
+        <div class="presets" data-target="s-pay">
+          <button type="button" data-v="30000000">3천만</button>
+          <button type="button" data-v="50000000">5천만</button>
+          <button type="button" data-v="100000000">1억</button>
+          <button type="button" data-v="200000000">2억</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="lbl" for="s-years">근속연수</label>
+        <div class="inp">
+          <input id="s-years" inputmode="numeric" value="20">
+          <span class="unit">년</span>
+        </div>
+        <div class="presets" data-target="s-years">
+          <button type="button" data-v="5">5년</button>
+          <button type="button" data-v="10">10년</button>
+          <button type="button" data-v="20">20년</button>
+          <button type="button" data-v="30">30년</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card tint">
+      <h2 class="sec">일시금으로 받으면</h2>
+      <div class="headline">
+        <div class="k">세금 빼고 실제로 받는 돈</div>
+        <div class="v" id="s-net">—</div>
+      </div>
+      <div class="kpi">
+        <div><dt>퇴직소득세</dt><dd id="s-tax">—</dd></div>
+        <div><dt>지방소득세(10%)</dt><dd id="s-local">—</dd></div>
+        <div><dt>세금 합계</dt><dd id="s-total" class="minus">—</dd></div>
+        <div><dt>실효세율</dt><dd id="s-rate">—</dd></div>
+      </div>
+      <div class="tbl">
+        <table>
+          <caption>계산 과정 (소득세법 §48)</caption>
+          <tbody id="s-steps"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">IRP로 옮겨 연금으로 받으면</h2>
+      <p class="hint">55세 이후 연금으로 받으면 퇴직소득세를 30~50% 깎아 줍니다. 받는 기간이 길수록 더 깎입니다.</p>
+      <div class="tbl">
+        <table>
+          <caption>연금수령 연차별 퇴직소득세</caption>
+          <thead>
+            <tr>
+              <th>수령 연차</th>
+              <th>감면율</th>
+              <th>내는 세금</th>
+              <th>아끼는 돈</th>
+            </tr>
+          </thead>
+          <tbody id="s-irp"></tbody>
+        </table>
+      </div>
+      <div class="note green">
+        <b>20년 넘게 나눠 받으면 50% 감면</b> — 2026년 1월 1일 이후 연금수령분부터 1~10년차 30%, 11~20년차 40%, 20년 초과 50%로 넓어졌습니다.
+      </div>
+      <ul class="tips">
+        <li><b>연금수령 요건</b>: 만 55세 이후, 가입 후 5년 경과, 해마다 ‘연금수령한도’ 안에서 인출</li>
+        <li><b>연금수령한도</b> = 연금계좌 평가액 ÷ (11 − 수령연차) × 120%. 한도를 넘겨 찾으면 그 초과분은 퇴직소득세로 돌아갑니다.</li>
+        <li>IRP에 옮기면 퇴직소득세를 바로 내지 않고, 운용수익에도 세금이 미뤄집니다(과세이연).</li>
+        <li>연금소득이 연 1,500만 원을 넘으면 종합과세되거나 16.5%로 떼어 낼 수 있습니다.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">같은 퇴직금, 근속연수별 세금</h2>
+      <p class="hint">근속연수가 길수록 1년치로 나눠 계산하므로 세금이 크게 줄어듭니다.</p>
+      <div class="tbl">
+        <table>
+          <caption>지금 넣은 퇴직금 기준 · 단위: 원</caption>
+          <thead>
+            <tr>
+              <th>근속</th>
+              <th>일시금 세금</th>
+              <th>실수령</th>
+              <th>IRP 20년 초과<span class="sub">50% 감면</span></th>
+            </tr>
+          </thead>
+          <tbody id="s-by-years"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="who">🦉 부엉이 언니 — 5080 생활·정책 안내</p>
+    <p>계산 결과는 2026년 기준 세법·국민연금 규정으로 계산한 참고 금액입니다. 실제 세액은 회사가 주는 퇴직소득 원천징수영수증과 국세청 홈택스, 연금액은 국민연금공단(1355)에서 확인해 주세요.</p>
+    <div class="links">
+      <a href="https://www.youtube.com/@부엉이언니" rel="noopener">▶ 유튜브 · 부엉이 언니<span class="u">@부엉이언니</span></a>
+      <a href="https://www.instagram.com/salim_405060" rel="noopener">◎ 인스타그램<span class="u">@salim_405060</span></a>
+      <a href="https://blog.naver.com/gyusun2" rel="noopener">✎ 네이버 블로그<span class="u">blog.naver.com/gyusun2</span></a>
+    </div>
+    <p class="src">
+      <b>근거</b> 국민연금법 §61(조기노령연금 지급률)·§62(연기 가산 월 0.6%)·§92③(추납보험료), 국민연금법 부칙(보험료율 2026년 9.5%→2033년 13%), 소득세법 §48(퇴직소득공제)·§55(기본세율)·§129(연금수령 감면), 국민연금공단·국세청 안내. 확인일 2026년 12월.
+    </p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ───────── 공통 도우미 ───────── */
+  var WON = new Intl.NumberFormat('ko-KR');
+  function won(n){ return WON.format(Math.round(n)); }
+  function eokwon(n){
+    n = Math.round(n);
+    var eok = Math.floor(n / 100000000);
+    var man = Math.round((n % 100000000) / 10000);
+    var s = "";
+    if (eok > 0) s += eok + "억 ";
+    if (man > 0 || eok === 0) s += WON.format(man) + "만";
+    return s + " 원";
+  }
+  function manwon(n){ // 표 안에서 짧게
+    return won(Math.round(n / 10000)) + "만";
+  }
+  function digits(str){ return (str || "").replace(/[^0-9]/g, ""); }
+  function num(str){ var d = digits(str); return d ? parseInt(d, 10) : 0; }
+  function commas(str){
+    var d = digits(str);
+    if (!d) return "";
+    return WON.format(parseInt(d, 10));
+  }
+  var store = (function(){
+    try { localStorage.setItem('__t','1'); localStorage.removeItem('__t'); return localStorage; }
+    catch(e){ return null; }
+  })();
+  function save(key, val){ try{ if (store) store.setItem(key, val); }catch(e){} }
+  function load(key){ try{ return store ? store.getItem(key) : null; }catch(e){ return null; } }
+
+  /* ───────── 입력 연결 ───────── */
+  function bindInput(el){
+    el.addEventListener('input', function(){
+      var atEnd = el.selectionStart === el.value.length;
+      el.value = commas(el.value);
+      if (atEnd) { try{ el.setSelectionRange(el.value.length, el.value.length); }catch(e){} }
+      save(el.id, el.value);
+      render();
+    });
+    el.addEventListener('blur', function(){ save(el.id, el.value); });
+  }
+  document.querySelectorAll('.inp input').forEach(function(el){
+    var saved = load(el.id);
+    if (saved) el.value = saved;
+    bindInput(el);
+  });
+  document.querySelectorAll('.presets').forEach(function(box){
+    box.addEventListener('click', function(ev){
+      var btn = ev.target.closest('button');
+      if (!btn) return;
+      var target = document.getElementById(box.getAttribute('data-target'));
+      if (!target) return;
+      target.value = commas(btn.getAttribute('data-v'));
+      save(target.id, target.value);
+      render();
+    });
+  });
+
+  /* ───────── 탭 ───────── */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+  function selectTab(name){
+    tabs.forEach(function(t){
+      var on = t.getAttribute('data-tab') === name;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      var panel = document.getElementById('panel-' + t.getAttribute('data-tab'));
+      if (panel) panel.hidden = !on;
+    });
+    try{ if (window.sessionStorage) sessionStorage.setItem('owlTab', name); }catch(e){}
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+  tabs.forEach(function(t){
+    t.addEventListener('click', function(){ selectTab(t.getAttribute('data-tab')); });
+  });
+
+  /* ───────── 탭 1 : 국민연금 ───────── */
+  var BASE_AGE = { 1953:61, 1957:62, 1961:63, 1965:64, 1969:65 };
+  var birthSel = document.getElementById('p-birth');
+  var savedBirth = load('p-birth');
+  if (savedBirth && BASE_AGE[savedBirth]) birthSel.value = savedBirth;
+  birthSel.addEventListener('change', function(){
+    save('p-birth', birthSel.value);
+    render();
+  });
+
+  function baseAge(){ return BASE_AGE[birthSel.value] || 65; }
+  function pct(k, mode){ return mode === 'early' ? (1 - 0.06 * k) : (1 + 0.072 * k); }
+
+  // 손익분기: 정상 수령과 누적액이 같아지는 나이
+  function breakeven(k, mode, N){
+    if (mode === 'early') {
+      // (1-0.06k)(x-(N-k)) = (x-N)
+      return N + (1 - 0.06 * k) / 0.06;
+    } else {
+      // (1+0.072k)(x-(N+k)) = (x-N)
+      return N + (1 + 0.072 * k) / 0.072;
+    }
+  }
+
+  function ageLabel(a){
+    var r = Math.round(a * 10) / 10;
+    return (r % 1 === 0 ? r : r.toFixed(1)) + "세";
+  }
+
+  function cumAt(age, k, mode, N, P){
+    if (mode === 'early'){
+      var start = N - k;
+      if (age <= start) return 0;
+      return 12 * P * (1 - 0.06 * k) * (age - start);
+    }
+    var st = N + k;
+    if (age <= st) return 0;
+    return 12 * P * (1 + 0.072 * k) * (age - st);
+  }
+
+  function renderPension(){
+    var N = baseAge();
+    var P = num(document.getElementById('p-monthly').value);
+
+    /* 3가지 대표 시나리오 */
+    var scen = [
+      { k:5, mode:'early', name:"조기 수령 (5년 당김)", em:(N-5) + "세부터" },
+      { k:0, mode:'none',  name:"정상 수령",            em:N + "세부터" },
+      { k:5, mode:'late',  name:"연기 연금 (5년 미룸)", em:(N+5) + "세부터" }
+    ];
+    document.getElementById('p-scen').innerHTML = scen.map(function(s){
+      var m = s.k === 0 ? P : P * pct(s.k, s.mode);
+      return '<div class="row' + (s.k === 0 ? ' pick' : '') + '">' +
+        '<div class="n">' + s.name + '<em>' + s.em + '</em></div>' +
+        '<div class="m">' + won(m) + '<small>원/월</small></div>' +
+      '</div>';
+    }).join('');
+
+    document.getElementById('p-breakeven').innerHTML =
+      '<b>' + ageLabel(breakeven(5, 'early', N)) + '</b> 전에 돌아가시면 ' +
+      '5년 당겨 받는 쪽이, <b>' + ageLabel(breakeven(5, 'late', N)) + '</b>까지 사시면 ' +
+      '5년 미루는 쪽이 총받는 돈이 더 많습니다.';
+
+    /* 11행 표 */
+    var rows = [];
+    for (var k = 5; k >= 0; k--) rows.push({ k:k, mode: k === 0 ? 'none' : 'early' });
+    for (var k2 = 1; k2 <= 5; k2++) rows.push({ k:k2, mode:'late' });
+
+    var html = rows.map(function(r){
+      var isNow = r.k === 0;
+      var start = r.mode === 'early' ? N - r.k : (r.mode === 'late' ? N + r.k : N);
+      var rate = isNow ? 100 : Math.round(pct(r.k, r.mode) * 1000) / 10;
+      var m = isNow ? P : P * pct(r.k, r.mode);
+      var be = isNow ? "—" : ageLabel(breakeven(r.k, r.mode, N)) + (r.mode === 'early' ? " 넘기면 정상이 유리" : " 까지 살면 유리");
+      var cls = r.mode === 'early' ? 'early' : (r.mode === 'late' ? 'late' : '');
+      return '<tr' + (isNow ? ' class="now"' : '') + '>' +
+        '<td><b>' + start + '세</b>' +
+          '<span class="sub">' + (r.mode === 'early' ? r.k + '년 조기' : (r.mode === 'late' ? r.k + '년 연기' : '정상')) + '</span></td>' +
+        '<td class="num">' + (rate % 1 === 0 ? rate : rate.toFixed(1)) + '%</td>' +
+        '<td class="num">' + won(m) + '<span class="bar ' + cls + '"><i style="width:' + Math.min(100, rate) + '%"></i></span></td>' +
+        '<td class="num" style="font-size:13.5px">' + be + '</td>' +
+      '</tr>';
+    }).join('');
+    document.getElementById('p-rows').innerHTML = html;
+    document.getElementById('p-cap').textContent = '월 ' + won(P) + '원 기준 · 단위: 원';
+
+    /* 누적 표: 조기5 / 정상 / 연기5 */
+    var ages = [];
+    var lo = Math.max(50, N - 5);
+    for (var a = lo; a <= 95; a += 5) ages.push(a);
+    if (ages.indexOf(95) === -1) ages.push(95);
+    var early5 = cumAt(95, 5, 'early', N, P) || 0;
+    var norm95 = cumAt(95, 0, 'none', N, P) || 0;
+    var late5 = cumAt(95, 5, 'late', N, P) || 0;
+    var maxv = Math.max(early5, norm95, late5, P * 12);
+
+    document.getElementById('p-cum').innerHTML = ages.map(function(a){
+      var e = cumAt(a, 5, 'early', N, P);
+      var n = cumAt(a, 0, 'none', N, P);
+      var l = cumAt(a, 5, 'late', N, P);
+      if (e === 0 && n === 0 && l === 0) return '';
+      var best = Math.max(e, n, l);
+      function cell(v, cls){
+        var bold = v === best && best > 0;
+        return '<td class="num" style="' + (bold ? 'font-weight:800;color:var(--brand-ink)' : '') + '">' +
+          (v === 0 ? '—' : manwon(v)) +
+          '<span class="bar ' + cls + '"><i style="width:' + (maxv ? Math.max(2, v / maxv * 100) : 0) + '%"></i></span></td>';
+      }
+      return '<tr><td><b>' + a + '세</b></td>' + cell(e, 'early') + cell(n, '') + cell(l, 'late') + '</tr>';
+    }).join('');
+
+    var diff95 = (late5 - early5) / 10000;
+    document.getElementById('p-cum-note').innerHTML =
+      '95세까지 합계로 보면 조기 5년은 <b>' + eokwon(early5) + '</b>, 정상은 <b>' + eokwon(norm95) +
+      '</b>, 연기 5년은 <b>' + eokwon(late5) + '</b>입니다. 조기와 연기의 차이는 ' + won(Math.round(diff95)) + '만 원입니다.';
+
+    renderArrears();
+  }
+
+  function renderArrears(){
+    var S = num(document.getElementById('a-income').value);
+    var m = num(document.getElementById('a-months').value);
+    if (m > 119) m = 119;
+    var dec = Math.floor(S * 0.095 * m / 10) * 10;
+    var jan = Math.floor(S * 0.10 * m / 10) * 10;
+    document.getElementById('a-dec').innerHTML = won(dec) + '<small>원</small>';
+    document.getElementById('a-jan').innerHTML = won(jan) + '<small>원</small>';
+    document.getElementById('a-diff').textContent = won(jan - dec) + '원';
+    document.getElementById('a-pct').textContent = '5.3%';
+  }
+
+  /* ───────── 탭 2 : 퇴직금 ───────── */
+  var BRACKETS = [
+    { up:14000000,   rate:0.06, ded:0 },
+    { up:50000000,   rate:0.15, ded:1260000 },
+    { up:88000000,   rate:0.24, ded:5760000 },
+    { up:150000000,  rate:0.35, ded:15440000 },
+    { up:300000000,  rate:0.38, ded:19940000 },
+    { up:500000000,  rate:0.40, ded:25940000 },
+    { up:1000000000, rate:0.42, ded:35940000 },
+    { up:Infinity,   rate:0.45, ded:65940000 }
+  ];
+  function incomeTax(base){
+    if (base <= 0) return 0;
+    for (var i = 0; i < BRACKETS.length; i++){
+      if (base <= BRACKETS[i].up) return base * BRACKETS[i].rate - BRACKETS[i].ded;
+    }
+    return 0;
+  }
+  function geunsokDed(n){
+    if (n <= 5) return n * 1000000;
+    if (n <= 10) return 5000000 + (n - 5) * 2000000;
+    if (n <= 20) return 15000000 + (n - 10) * 2500000;
+    return 40000000 + (n - 20) * 3000000;
+  }
+  function hwansanDed(h){
+    if (h <= 8000000) return h;
+    if (h <= 70000000) return 8000000 + (h - 8000000) * 0.60;
+    if (h <= 100000000) return 45200000 + (h - 70000000) * 0.55;
+    if (h <= 300000000) return 61700000 + (h - 100000000) * 0.45;
+    return 151700000 + (h - 300000000) * 0.35;
+  }
+  function retirementTax(pay, years){
+    var n = Math.max(1, Math.round(years));
+    var gDed = Math.min(pay, geunsokDed(n));
+    var baseAfter = Math.max(0, pay - gDed);
+    var hwan = baseAfter / n * 12;
+    var hDed = hwansanDed(hwan);
+    var taxBase = Math.max(0, hwan - hDed);
+    var hwanTax = incomeTax(taxBase);
+    var tax = hwanTax / 12 * n;
+    return {
+      n:n, gDed:gDed, baseAfter:baseAfter, hwan:hwan, hDed:hDed,
+      taxBase:taxBase, hwanTax:hwanTax, tax:tax,
+      local:tax * 0.1, total:tax * 1.1,
+      net:Math.max(0, pay - tax * 1.1)
+    };
+  }
+
+  function renderSever(){
+    var pay = num(document.getElementById('s-pay').value);
+    var years = Math.max(1, num(document.getElementById('s-years').value) || 1);
+    var r = retirementTax(pay, years);
+
+    document.getElementById('s-net').innerHTML = eokwon(r.net);
+    document.getElementById('s-tax').innerHTML = won(r.tax) + '<small>원</small>';
+    document.getElementById('s-local').innerHTML = won(r.local) + '<small>원</small>';
+    document.getElementById('s-total').textContent = won(r.total) + '원';
+    document.getElementById('s-rate').textContent = (pay > 0 ? (r.total / pay * 100).toFixed(2) : '0.00') + '%';
+
+    document.getElementById('s-steps').innerHTML =
+      '<tr><td>퇴직급여액</td><td class="num">' + won(pay) + '</td></tr>' +
+      '<tr><td>근속연수공제<span class="sub">' + r.n + '년 근속</span></td><td class="num">− ' + won(r.gDed) + '</td></tr>' +
+      '<tr><td>환산급여<span class="sub">÷' + r.n + '년 × 12</span></td><td class="num">' + won(r.hwan) + '</td></tr>' +
+      '<tr><td>환산급여공제</td><td class="num">− ' + won(r.hDed) + '</td></tr>' +
+      '<tr><td><b>과세표준</b></td><td class="num"><b>' + won(r.taxBase) + '</b></td></tr>' +
+      '<tr><td>기본세율 세액<span class="sub">÷12 × ' + r.n + '년</span></td><td class="num">' + won(r.tax) + '</td></tr>' +
+      '<tr><td>지방소득세 10%</td><td class="num">' + won(r.local) + '</td></tr>';
+
+    var tiers = [
+      { lab:'1~10년차', rate:0.30, note:'10년까지' },
+      { lab:'11~20년차', rate:0.40, note:'11년부터' },
+      { lab:'20년 초과', rate:0.50, note:'2026년부터' }
+    ];
+    document.getElementById('s-irp').innerHTML = tiers.map(function(t){
+      var cut = r.total * t.rate;
+      return '<tr><td><b>' + t.lab + '</b><span class="sub">' + t.note + '</span></td>' +
+        '<td class="num">' + Math.round(t.rate * 100) + '%</td>' +
+        '<td class="num">' + won(r.total - cut) + '</td>' +
+        '<td class="num" style="color:var(--brand-ink);font-weight:800">' + won(cut) + '</td></tr>';
+    }).join('');
+
+    var list = [3,5,7,10,15,20,25,30];
+    document.getElementById('s-by-years').innerHTML = list.map(function(y){
+      var rr = retirementTax(pay, y);
+      return '<tr><td><b>' + y + '년</b></td>' +
+        '<td class="num">' + won(rr.total) + '</td>' +
+        '<td class="num">' + won(rr.net) + '</td>' +
+        '<td class="num" style="color:var(--brand-ink);font-weight:800">' + won(rr.total * 0.5) + '</td></tr>';
+    }).join('');
+  }
+
+  /* ───────── 실행 ───────── */
+  function render(){
+    renderPension();
+    renderSever();
+  }
+  var startTab = 'pension';
+  try{ var st = sessionStorage.getItem('owlTab'); if (st) startTab = st; }catch(e){}
+  render();
+  selectTab(startTab === 'sever' ? 'sever' : 'pension');
+})();
+</script>
+</body>
+</html>
