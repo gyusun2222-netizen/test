@@ -7,6 +7,6 @@ iframe{width:480px;height:1040px;border:0;display:block;}
 <script>
 try{sessionStorage.setItem('owlTab','sever');}catch(e){}
 fetch('https://api.github.com/repos/gyusun2222-netizen/test/contents/index.html?ref=gh-pages&cb=' + Date.now(), {headers:{'Accept':'application/vnd.github.raw'}})
- .then(function(r){return r.text();})
- {document.getElementById('f').srcdoc=t;});
+  .then(function(r){ return r.text(); })
+  .then(function(t){ document.getElementById('f').srcdoc = t; });
 </script></body></html>
